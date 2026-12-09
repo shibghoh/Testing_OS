@@ -1,0 +1,7 @@
+# Torch CPU-only di-install dari index PyTorch (lihat docker/Dockerfile.model)
+torch==2.5.1
+torchvision==0.20.1
+fastapi==0.115.6
+uvicorn[standard]==0.32.1
+python-multipart==0.0.20
+pillow==11.0.0

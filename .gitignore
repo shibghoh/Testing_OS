@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# Data & eksperimen
+data/
+mlruns/
+mlartifacts/
+mlflow.db
+experiments/results/*_raw.csv
+
+# Catatan: app/model-service/model.pth (~9 MB) SENGAJA di-commit
+# agar image model-service bisa di-build oleh anggota lain.
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/

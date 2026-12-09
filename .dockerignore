@@ -1,0 +1,17 @@
+# Build context = root repo. Kirim hanya yang dibutuhkan Dockerfile.
+.git
+.github
+data
+mlruns
+mlartifacts
+mlflow.db
+experiments
+docs
+model
+k8s
+**/__pycache__
+**/*.pyc
+.venv
+venv
+.env
+*.md

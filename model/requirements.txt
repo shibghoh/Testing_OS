@@ -1,0 +1,8 @@
+# Dependency untuk training & evaluasi (di laptop / Colab, bukan di image produksi)
+# pip install --extra-index-url https://download.pytorch.org/whl/cpu -r model/requirements.txt
+torch==2.5.1
+torchvision==0.20.1
+mlflow==2.19.0
+scikit-learn==1.6.0
+matplotlib==3.9.4
+numpy<2.2

@@ -1,0 +1,26 @@
+# syntax=docker/dockerfile:1
+# Build context: root repository  ->  docker build -f docker/Dockerfile.backend .
+
+# ---------- Stage 1: install dependency ke virtualenv ----------
+FROM python:3.11-slim AS builder
+ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+COPY app/backend/requirements.txt .
+RUN pip install -r requirements.txt
+
+# ---------- Stage 2: runtime ramping, non-root ----------
+FROM python:3.11-slim
+ENV PATH="/opt/venv/bin:$PATH" \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+RUN groupadd --gid 10001 appuser && \
+    useradd --uid 10001 --gid appuser --no-create-home --shell /usr/sbin/nologin appuser
+COPY --from=builder /opt/venv /opt/venv
+WORKDIR /app
+COPY --chown=appuser:appuser app/backend/main.py .
+USER 10001
+EXPOSE 8000
+HEALTHCHECK --interval=15s --timeout=3s CMD python -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/health')" || exit 1
+# exec form -> uvicorn menjadi PID 1 dan menerima SIGTERM langsung
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]

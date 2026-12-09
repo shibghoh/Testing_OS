@@ -1,0 +1,29 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ecosort-config
+  namespace: ecosort
+data:
+  # --- Kontrak antar-service (lihat README) ---
+  MODEL_SERVICE_URL: "http://model-service:8000"
+  MODEL_PATH: "/app/model.pth"
+  APP_VERSION: "v1"
+  APP_ENV: "production"
+  # --- Tambahan untuk eksperimen Sistem Operasi ---
+  TORCH_NUM_THREADS: "1"        # samakan dengan limits.cpu model-service
+  MAX_UPLOAD_MB: "5"
+  LOW_CONFIDENCE_THRESHOLD: "0.5"
+---
+# Secret TIDAK disimpan di dalam image. Nilai di bawah hanyalah contoh;
+# untuk produksi buat dengan:
+#   kubectl -n ecosort create secret generic ecosort-secret \
+#     --from-literal=MLFLOW_TRACKING_PASSWORD=... --dry-run=client -o yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: ecosort-secret
+  namespace: ecosort
+type: Opaque
+stringData:
+  MLFLOW_TRACKING_USERNAME: "ecosort"
+  MLFLOW_TRACKING_PASSWORD: "ganti-dengan-password-asli"

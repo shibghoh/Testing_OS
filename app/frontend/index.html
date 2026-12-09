@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EcoSort — Klasifikasi Sampah</title>
+  <style>
+    :root {
+      --bg: #f4f6f1; --card: #ffffff; --ink: #1d2a22; --muted: #5d6b62;
+      --line: #dde3dc; --accent: #2f7d4f; --accent-soft: #e3f1e8; --err: #b3261e;
+      --blue: #1f6fd1; --yellow: #d9a400; --gray: #6b7280;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg); color: var(--ink); line-height: 1.5;
+    }
+    header { padding: 28px 20px 8px; max-width: 980px; margin: 0 auto; }
+    header h1 { margin: 0; font-size: 1.7rem; letter-spacing: -0.02em; }
+    header h1 span { color: var(--accent); }
+    header p { margin: 4px 0 0; color: var(--muted); }
+    main {
+      max-width: 980px; margin: 0 auto; padding: 16px 20px 40px;
+      display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px;
+    }
+    @media (max-width: 760px) { main { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+    .card h2 { margin: 0 0 12px; font-size: 1.05rem; }
+    #drop {
+      border: 2px dashed var(--line); border-radius: 12px; min-height: 240px;
+      display: flex; align-items: center; justify-content: center; flex-direction: column;
+      gap: 6px; cursor: pointer; text-align: center; padding: 16px; transition: .15s;
+      background: #fafbf9;
+    }
+    #drop.over { border-color: var(--accent); background: var(--accent-soft); }
+    #drop img { max-width: 100%; max-height: 300px; border-radius: 8px; }
+    #drop small { color: var(--muted); }
+    button {
+      margin-top: 14px; width: 100%; padding: 12px; border: 0; border-radius: 10px;
+      background: var(--accent); color: #fff; font-size: 1rem; font-weight: 600; cursor: pointer;
+    }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    #result { display: none; margin-top: 18px; }
+    .label { font-size: 1.5rem; font-weight: 700; margin: 0; }
+    .bar { height: 10px; background: var(--line); border-radius: 99px; overflow: hidden; margin: 8px 0 4px; }
+    .bar > div { height: 100%; background: var(--accent); width: 0; transition: width .4s; }
+    .bin { display: flex; gap: 12px; align-items: flex-start; margin-top: 14px; padding: 12px;
+           border-radius: 10px; background: #f7f8f6; }
+    .dot { flex: none; width: 18px; height: 18px; border-radius: 50%; margin-top: 3px; }
+    .meta { margin-top: 12px; font-size: .85rem; color: var(--muted); font-family: ui-monospace, monospace; }
+    .warn { color: #8a5a00; font-size: .9rem; margin-top: 6px; }
+    .error { color: var(--err); margin-top: 12px; display: none; }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .stat { background: #f7f8f6; border-radius: 10px; padding: 12px; }
+    .stat b { display: block; font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+    .stat span { font-size: .8rem; color: var(--muted); }
+    ul.pods { padding-left: 18px; margin: 8px 0 0; font-family: ui-monospace, monospace; font-size: .85rem; }
+    footer { text-align: center; color: var(--muted); font-size: .8rem; padding-bottom: 24px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Eco<span>Sort</span></h1>
+    <p>Foto sampahmu, biar AI yang bilang harus dibuang ke mana.</p>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>1. Unggah foto</h2>
+      <label id="drop" for="file">
+        <div id="placeholder">
+          <strong>Klik atau seret foto ke sini</strong><br />
+          <small>JPG, PNG, atau WEBP · maks 5 MB</small>
+        </div>
+        <img id="preview" alt="Pratinjau foto" hidden />
+      </label>
+      <input type="file" id="file" accept="image/jpeg,image/png,image/webp" hidden />
+      <button id="btn" disabled>Klasifikasikan</button>
+      <div class="error" id="error"></div>
+
+      <div id="result">
+        <h2>2. Hasil</h2>
+        <p class="label" id="r-label">-</p>
+        <div class="bar"><div id="r-bar"></div></div>
+        <small id="r-conf">-</small>
+        <div class="warn" id="r-warn" hidden>Model kurang yakin. Coba foto ulang dengan cahaya lebih terang dan objek di tengah.</div>
+        <div class="bin">
+          <div class="dot" id="r-dot"></div>
+          <div>
+            <strong id="r-bin">-</strong><br />
+            <small id="r-tips">-</small>
+          </div>
+        </div>
+        <div class="meta" id="r-meta"></div>
+      </div>
+    </section>
+
+    <aside class="card">
+      <h2>Monitoring</h2>
+      <div class="stats">
+        <div class="stat"><b id="s-req">0</b><span>total request</span></div>
+        <div class="stat"><b id="s-err">0</b><span>total error</span></div>
+        <div class="stat"><b id="s-lat">0</b><span>rata-rata latensi (ms)</span></div>
+        <div class="stat"><b id="s-pods">0</b><span>pod model terlihat</span></div>
+      </div>
+      <p style="margin:14px 0 0;font-size:.9rem">Pod model-service yang pernah melayani:</p>
+      <ul class="pods" id="pods"><li>belum ada</li></ul>
+      <p class="meta" id="s-backend"></p>
+    </aside>
+  </main>
+
+  <footer>EcoSort · MobileNetV2 + TrashNet · Docker &amp; Kubernetes</footer>
+
+  <script>
+    const COLORS = { blue: "var(--blue)", yellow: "var(--yellow)", gray: "var(--gray)" };
+    const MAX_MB = 5;
+    const $ = (id) => document.getElementById(id);
+    const seenPods = new Map();
+    let selected = null;
+
+    function showError(msg) { $("error").textContent = msg; $("error").style.display = msg ? "block" : "none"; }
+
+    function pick(file) {
+      showError("");
+      if (!file) return;
+      if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) return showError("Format harus JPG, PNG, atau WEBP.");
+      if (file.size > MAX_MB * 1024 * 1024) return showError(`Ukuran foto maksimal ${MAX_MB} MB.`);
+      selected = file;
+      $("preview").src = URL.createObjectURL(file);
+      $("preview").hidden = false;
+      $("placeholder").hidden = true;
+      $("btn").disabled = false;
+    }
+
+    $("file").addEventListener("change", (e) => pick(e.target.files[0]));
+    const drop = $("drop");
+    ["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+    ["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+    drop.addEventListener("drop", (e) => pick(e.dataTransfer.files[0]));
+
+    $("btn").addEventListener("click", async () => {
+      if (!selected) return;
+      $("btn").disabled = true; $("btn").textContent = "Memproses…"; showError("");
+      const fd = new FormData(); fd.append("file", selected);
+      try {
+        const res = await fetch("api/classify", { method: "POST", body: fd });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+        render(data);
+      } catch (err) {
+        showError("Gagal: " + err.message);
+      } finally {
+        $("btn").disabled = false; $("btn").textContent = "Klasifikasikan";
+        refreshStats();
+      }
+    });
+
+    function render(d) {
+      $("result").style.display = "block";
+      $("r-label").textContent = `${d.nama} (${d.label})`;
+      const pct = (d.confidence * 100).toFixed(1);
+      $("r-bar").style.width = pct + "%";
+      $("r-conf").textContent = `Keyakinan ${pct}%`;
+      $("r-warn").hidden = !d.low_confidence;
+      $("r-bin").textContent = d.saran.tempat;
+      $("r-tips").textContent = d.saran.tips;
+      $("r-dot").style.background = COLORS[d.saran.warna] || "var(--gray)";
+      $("r-meta").textContent = `latensi ${d.latency_ms} ms · model pod ${d.pod} · backend ${d.backend_pod} · ${d.version}`;
+      if (d.pod) seenPods.set(d.pod, (seenPods.get(d.pod) || 0) + 1);
+      $("pods").innerHTML = [...seenPods].map(([p, n]) => `<li>${p} — ${n}×</li>`).join("");
+      $("s-pods").textContent = seenPods.size;
+    }
+
+    async function refreshStats() {
+      try {
+        const s = await (await fetch("api/stats")).json();
+        $("s-req").textContent = s.total_requests;
+        $("s-err").textContent = s.total_errors;
+        $("s-lat").textContent = s.avg_latency_ms;
+        $("s-backend").textContent = `backend pod: ${s.backend_pod} · uptime ${s.uptime_s}s`;
+      } catch (_) { $("s-backend").textContent = "backend tidak terjangkau"; }
+    }
+    refreshStats();
+    setInterval(refreshStats, 5000);
+  </script>
+</body>
+</html>
